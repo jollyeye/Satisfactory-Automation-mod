@@ -1,4 +1,4 @@
-# ficsit.app page — Automated Machines 1.2.0
+# ficsit.app page — Automated Machines 1.2.1
 
 Copy each part into the matching field on ficsit.app.
 
