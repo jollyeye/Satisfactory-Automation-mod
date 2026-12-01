@@ -2,6 +2,10 @@
 
 Done and tested so far: see the table in `DEV-NOTES.md` ("What works").
 
+## Next: 1.2.1 (in progress)
+
+- Hold vehicles fixes (GitHub #3, #4), code in 1 Dec 2026, to test: only trucks on the parking spot are held; an action edited while its event is active applies at once.
+
 ## Release 1.2.0 (28 Nov 2026)
 
 - **Other mods** (done and tested 28 Nov 2026 with Road Maker's boom barrier: hooks found, enum dropdown, action run): naming convention `AM_Condition_` / `AM_Action_` / `AM_Info_` on buildings, and a Blueprint library for events. See `docs/MODDING.md`. Automation window for buildings with no game window: `OpenAutomationWindow(Building)`, callable by name; Road Maker's boom barrier will use it.

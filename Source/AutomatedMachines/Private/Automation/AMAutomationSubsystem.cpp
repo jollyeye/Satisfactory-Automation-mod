@@ -772,6 +772,51 @@ void AAMAutomationSubsystem::SetRules(AFGBuildable* Machine, const TArray<FAMFir
 
 	const int32 Index = mMachines.IndexOfByPredicate([Machine](const FAMMachineRules& Entry) { return Entry.Machine == Machine; });
 
+	// Truck stations: a Hold vehicles action added or switched while its event is already active takes
+	// effect now, for this station only (the event is not triggered again for the others; GitHub issue
+	// #3). Only when the hold actions themselves changed, and only if the active ones agree.
+	if (Cast<AFGBuildableDockingStation>(Machine))
+	{
+		auto HoldRules = [](const FAMMachineRules* Entry)
+		{
+			TArray<FString> Keys;
+			if (Entry)
+			{
+				for (const FAMReactionRule& Rule : Entry->Reactions)
+				{
+					if (Rule.Action == EAMAction::HoldVehicles || Rule.Action == EAMAction::ReleaseVehicles)
+					{
+						Keys.Add(AMRules::GroupKey(Rule) + (Rule.Action == EAMAction::HoldVehicles ? TEXT("|on") : TEXT("|off")));
+					}
+				}
+			}
+			Keys.Sort();
+			return Keys;
+		};
+		if (HoldRules(Index != INDEX_NONE ? &mMachines[Index] : nullptr) != HoldRules(&NewRules))
+		{
+			bool bWantOn = false;
+			bool bWantOff = false;
+			for (const FAMReactionRule& Rule : NewRules.Reactions)
+			{
+				if ((Rule.Action == EAMAction::HoldVehicles || Rule.Action == EAMAction::ReleaseVehicles) && mActiveEvents.Contains(Rule.Event)
+					&& !Rule.AndEvents.ContainsByPredicate([this](const FString& Other) { return !mActiveEvents.Contains(Other); }))
+				{
+					(Rule.Action == EAMAction::HoldVehicles ? bWantOn : bWantOff) = true;
+				}
+			}
+			if (bWantOn != bWantOff && NewRules.bHoldVehicles != bWantOn)
+			{
+				NewRules.bHoldVehicles = bWantOn;
+				UE_LOG(LogAutomatedMachines, Log, TEXT("%s holds vehicles: %s (edited while its event is active)"), *AMAS_Describe(Machine), bWantOn ? TEXT("on") : TEXT("off"));
+				if (!bWantOn)
+				{
+					ReleaseHeldVehicles(NewRules, TEXT("edited while its event is active"));
+				}
+			}
+		}
+	}
+
 	// Did the alarms change? (Editing only actions or options must not ring the alarms again.)
 	bool bFiresChanged = Index == INDEX_NONE || mMachines[Index].Fires.Num() != NewRules.Fires.Num();
 	for (int32 RuleIndex = 0; !bFiresChanged && RuleIndex < NewRules.Fires.Num(); ++RuleIndex)
@@ -975,8 +1020,10 @@ namespace
 	}
 
 	/**
-	 * The vehicles parked at a truck station: docked there, or within 3 m of its parking point, with
-	 * nobody driving them. Nothing is remembered between calls.
+	 * The vehicles parked at a truck station: within 3 m of its parking point, nobody driving them.
+	 * Nothing is remembered between calls. Being the station's docked vehicle is not enough: the game
+	 * can keep reporting a vehicle as docked after it has driven off (GitHub issue #4: trucks stopped
+	 * 370 to 510 m from the station, "docked: yes").
 	 */
 	TArray<AFGWheeledVehicleIdentifier*> AMAS_VehiclesAtStation(const UObject* WorldContext, const AFGBuildableDockingStation* Station)
 	{
@@ -987,12 +1034,10 @@ namespace
 			return Found;
 		}
 		const FVector Parking = AMAS_ParkingPoint(Station);
-		const AActor* Docked = Station->GetDockedActor();
 		for (AFGWheeledVehicleIdentifier* Identifier : Vehicles->GetAllVehicles())
 		{
 			const AFGWheeledVehicle* Truck = Identifier ? Identifier->GetOwnerVehicle() : nullptr;
-			if (Truck && !Truck->GetDriver()
-				&& (Truck == Docked || FVector::DistSquared(Truck->GetActorLocation(), Parking) <= FMath::Square(AMAS_ParkingReach)))
+			if (Truck && !Truck->GetDriver() && FVector::DistSquared(Truck->GetActorLocation(), Parking) <= FMath::Square(AMAS_ParkingReach))
 			{
 				Found.Add(Identifier);
 			}
