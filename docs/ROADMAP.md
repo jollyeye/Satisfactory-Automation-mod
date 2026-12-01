@@ -4,7 +4,8 @@ Done and tested so far: see the table in `DEV-NOTES.md` ("What works").
 
 ## Next: 1.2.1 (in progress)
 
-- Hold vehicles fixes (GitHub #3, #4), code in 1 Dec 2026, to test: only trucks on the parking spot are held; an action edited while its event is active applies at once.
+- Hold vehicles fixes (GitHub #3, #4), tested 1 Dec 2026: only trucks on the parking spot are held.
+- Editing a setting action while its event is active applies it at once, for every machine and other mods' setting actions (general fix of #3), code in 1 Dec 2026, to test.
 
 ## Release 1.2.0 (28 Nov 2026)
 

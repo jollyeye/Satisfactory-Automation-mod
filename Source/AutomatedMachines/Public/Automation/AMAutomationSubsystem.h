@@ -221,6 +221,9 @@ private:
 	TArray<FAMHeldItem> mHeldItems;
 	void ApplyAction(AFGBuildableFactory* Factory, const FAMReactionRule& Rule);
 
+	/** Runs one of a machine's actions (its event was triggered, or it was edited while its event is active). */
+	void RunReaction(FAMMachineRules& Entry, const FAMReactionRule& Rule);
+
 	/** Turn on / off, Set priority on a power switch. */
 	void ApplySwitchAction(class AFGBuildableCircuitSwitch* Switch, const FAMReactionRule& Rule);
 

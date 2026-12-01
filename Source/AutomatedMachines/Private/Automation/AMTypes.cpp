@@ -748,6 +748,42 @@ bool AMRules::ActionNeedsAmplification(EAMAction Action)
 	return Action == EAMAction::SetAmplification;
 }
 
+bool AMRules::IsSettingAction(EAMAction Action, const UObject* Machine, FName ModFunction)
+{
+	switch (Action)
+	{
+	case EAMAction::Pause:
+	case EAMAction::Resume:
+	case EAMAction::SetClockSpeed:
+	case EAMAction::SwitchOn:
+	case EAMAction::SwitchOff:
+	case EAMAction::SetPriority:
+	case EAMAction::SetFlowLimit:
+	case EAMAction::BlockSignal:
+	case EAMAction::UnblockSignal:
+	case EAMAction::StationText:
+	case EAMAction::StationName:
+	case EAMAction::LoadMode:
+	case EAMAction::UnloadMode:
+	case EAMAction::OverflowOn:
+	case EAMAction::OverflowOff:
+	case EAMAction::ReplaceFuelOn:
+	case EAMAction::ReplaceFuelOff:
+	case EAMAction::SetAmplification:
+	case EAMAction::HoldVehicles:
+	case EAMAction::ReleaseVehicles:
+		return true;
+	case EAMAction::ModAction:
+	case EAMAction::ModActionOff:
+	{
+		const AMModHooks::FHook* Hook = AMModHooks::FindHook(Machine, ModFunction);
+		return Hook && Hook->Value != AMModHooks::EValue::None;
+	}
+	default:
+		return false;
+	}
+}
+
 bool AMRules::IsModAction(EAMAction Action)
 {
 	return Action == EAMAction::ModAction || Action == EAMAction::ModActionOff;

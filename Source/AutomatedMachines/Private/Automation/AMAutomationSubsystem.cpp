@@ -771,51 +771,7 @@ void AAMAutomationSubsystem::SetRules(AFGBuildable* Machine, const TArray<FAMFir
 	ReleaseActionStates(NewRules);
 
 	const int32 Index = mMachines.IndexOfByPredicate([Machine](const FAMMachineRules& Entry) { return Entry.Machine == Machine; });
-
-	// Truck stations: a Hold vehicles action added or switched while its event is already active takes
-	// effect now, for this station only (the event is not triggered again for the others; GitHub issue
-	// #3). Only when the hold actions themselves changed, and only if the active ones agree.
-	if (Cast<AFGBuildableDockingStation>(Machine))
-	{
-		auto HoldRules = [](const FAMMachineRules* Entry)
-		{
-			TArray<FString> Keys;
-			if (Entry)
-			{
-				for (const FAMReactionRule& Rule : Entry->Reactions)
-				{
-					if (Rule.Action == EAMAction::HoldVehicles || Rule.Action == EAMAction::ReleaseVehicles)
-					{
-						Keys.Add(AMRules::GroupKey(Rule) + (Rule.Action == EAMAction::HoldVehicles ? TEXT("|on") : TEXT("|off")));
-					}
-				}
-			}
-			Keys.Sort();
-			return Keys;
-		};
-		if (HoldRules(Index != INDEX_NONE ? &mMachines[Index] : nullptr) != HoldRules(&NewRules))
-		{
-			bool bWantOn = false;
-			bool bWantOff = false;
-			for (const FAMReactionRule& Rule : NewRules.Reactions)
-			{
-				if ((Rule.Action == EAMAction::HoldVehicles || Rule.Action == EAMAction::ReleaseVehicles) && mActiveEvents.Contains(Rule.Event)
-					&& !Rule.AndEvents.ContainsByPredicate([this](const FString& Other) { return !mActiveEvents.Contains(Other); }))
-				{
-					(Rule.Action == EAMAction::HoldVehicles ? bWantOn : bWantOff) = true;
-				}
-			}
-			if (bWantOn != bWantOff && NewRules.bHoldVehicles != bWantOn)
-			{
-				NewRules.bHoldVehicles = bWantOn;
-				UE_LOG(LogAutomatedMachines, Log, TEXT("%s holds vehicles: %s (edited while its event is active)"), *AMAS_Describe(Machine), bWantOn ? TEXT("on") : TEXT("off"));
-				if (!bWantOn)
-				{
-					ReleaseHeldVehicles(NewRules, TEXT("edited while its event is active"));
-				}
-			}
-		}
-	}
+	const TArray<FAMReactionRule> OldReactions = Index != INDEX_NONE ? mMachines[Index].Reactions : TArray<FAMReactionRule>();
 
 	// Did the alarms change? (Editing only actions or options must not ring the alarms again.)
 	bool bFiresChanged = Index == INDEX_NONE || mMachines[Index].Fires.Num() != NewRules.Fires.Num();
@@ -846,6 +802,34 @@ void AAMAutomationSubsystem::SetRules(AFGBuildable* Machine, const TArray<FAMFir
 	if (bFiresChanged)
 	{
 		mLastConditionValues.Remove(TWeakObjectPtr<AFGBuildable>(Machine));
+	}
+
+	// Settings added or changed while their event is active apply now, on this machine only (the event
+	// is not triggered again for its other listeners). GitHub issue #3, made general: Hold vehicles, the
+	// on / off, number and choice actions, other mods' too (Road Maker's barrier Mode).
+	if (!NewRules.IsEmpty() && AMResearch::IsAutomationUnlocked(this))
+	{
+		FAMMachineRules* Stored = mMachines.FindByPredicate([Machine](const FAMMachineRules& Entry) { return Entry.Machine == Machine; });
+		for (int32 RuleIndex = 0; Stored && RuleIndex < Stored->Reactions.Num(); ++RuleIndex)
+		{
+			const FAMReactionRule Rule = Stored->Reactions[RuleIndex];
+			if (!AMRules::IsSettingAction(Rule.Action, Machine, Rule.ModFunction) || !mActiveEvents.Contains(Rule.Event)
+				|| Rule.AndEvents.ContainsByPredicate([this](const FString& Other) { return !mActiveEvents.Contains(Other); }))
+			{
+				continue;
+			}
+			const bool bUnchanged = OldReactions.ContainsByPredicate([&Rule](const FAMReactionRule& Old)
+			{
+				return Old.Event == Rule.Event && Old.AndEvents == Rule.AndEvents && Old.Action == Rule.Action && Old.Value == Rule.Value
+					&& Old.Message == Rule.Message && Old.ModFunction == Rule.ModFunction && Old.Recipe == Rule.Recipe;
+			});
+			if (!bUnchanged)
+			{
+				UE_LOG(LogAutomatedMachines, Log, TEXT("%s: %s edited while %s is active: applied now"), *AMAS_Describe(Machine),
+					*AMRules::GetRuleActionText(Rule, Machine).ToString(), *AMRules::GroupLabel(AMRules::GroupKey(Rule)));
+				RunReaction(*Stored, Rule);
+			}
+		}
 	}
 
 	UE_LOG(LogAutomatedMachines, Log, TEXT("Rules of %s: %d fire rules, %d reactions, pass wrong items %s, extra items %s"),
@@ -1724,6 +1708,64 @@ int64 AAMAutomationSubsystem::GetLastTriggered(const FString& Event) const
 	return Stamp ? Stamp->UtcTicks : 0;
 }
 
+void AAMAutomationSubsystem::RunReaction(FAMMachineRules& Entry, const FAMReactionRule& Rule)
+{
+	AFGBuildable* Machine = Entry.Machine;
+	if (!Machine)
+	{
+		return;
+	}
+	// Point to this machine: any machine with actions.
+	if (Rule.Action == EAMAction::PointToThis)
+	{
+		MulticastPointTo(Machine, static_cast<uint8>(AMRules::GetPointIcon(Rule.Value)));
+		return;
+	}
+	// Other mods' actions (docs/MODDING.md): on any building.
+	if (AMRules::IsModAction(Rule.Action))
+	{
+		UE_LOG(LogAutomatedMachines, Log, TEXT("%s: mod action %s%s"), *AMAS_Describe(Machine), *Rule.ModFunction.ToString(),
+			Rule.Action == EAMAction::ModActionOff ? TEXT(" (off)") : TEXT(""));
+		AMModHooks::CallAction(Machine, Rule.ModFunction, Rule.Value, Rule.Action == EAMAction::ModAction);
+		return;
+	}
+	// Truck stations: Hold vehicles here on / off (kept in the entry, saved).
+	if (Rule.Action == EAMAction::HoldVehicles || Rule.Action == EAMAction::ReleaseVehicles)
+	{
+		if (Cast<AFGBuildableDockingStation>(Machine))
+		{
+			Entry.bHoldVehicles = Rule.Action == EAMAction::HoldVehicles;
+			UE_LOG(LogAutomatedMachines, Log, TEXT("%s holds vehicles: %s"), *AMAS_Describe(Machine), Entry.bHoldVehicles ? TEXT("on") : TEXT("off"));
+			if (!Entry.bHoldVehicles)
+			{
+				ReleaseHeldVehicles(Entry, TEXT("released"));
+			}
+		}
+		return;
+	}
+	// Railway signals: Block / Unblock (kept in the entry, saved).
+	if (AFGBuildableRailroadSignal* Signal = Cast<AFGBuildableRailroadSignal>(Machine))
+	{
+		if (AMRules::IsSignalAction(Rule.Action))
+		{
+			Entry.bSignalBlocked = Rule.Action == EAMAction::BlockSignal;
+			AMSignal::SetBlocked(Signal, Entry.bSignalBlocked);
+			UE_LOG(LogAutomatedMachines, Log, TEXT("%s %s"), *AMAS_Describe(Signal), Entry.bSignalBlocked ? TEXT("blocked") : TEXT("unblocked"));
+		}
+		return;
+	}
+	// Power switches.
+	if (AFGBuildableCircuitSwitch* Switch = Cast<AFGBuildableCircuitSwitch>(Machine))
+	{
+		ApplySwitchAction(Switch, Rule);
+		return;
+	}
+	if (AFGBuildableFactory* Factory = Cast<AFGBuildableFactory>(Machine))
+	{
+		ApplyAction(Factory, Rule);
+	}
+}
+
 void AAMAutomationSubsystem::FireEvent(const FString& Event, const AActor* Ringer, const FString& RungBy)
 {
 	if (!HasAuthority() || !AMResearch::IsAutomationUnlocked(this))
@@ -1799,77 +1841,12 @@ void AAMAutomationSubsystem::FireEvent(const FString& Event, const AActor* Ringe
 			}
 			continue;
 		}
-		// Point to this machine: any machine with actions.
-		for (const FAMReactionRule& Rule : Entry.Reactions)
-		{
-			if (Rule.Action == EAMAction::PointToThis && Hears(Rule, Event))
-			{
-				MulticastPointTo(Entry.Machine, static_cast<uint8>(AMRules::GetPointIcon(Rule.Value)));
-				break;
-			}
-		}
-		// Other mods' actions (docs/MODDING.md): on any building.
-		for (const FAMReactionRule& Rule : Entry.Reactions)
-		{
-			if (AMRules::IsModAction(Rule.Action) && Hears(Rule, Event))
-			{
-				UE_LOG(LogAutomatedMachines, Log, TEXT("%s: mod action %s%s"), *AMAS_Describe(Entry.Machine), *Rule.ModFunction.ToString(),
-					Rule.Action == EAMAction::ModActionOff ? TEXT(" (off)") : TEXT(""));
-				AMModHooks::CallAction(Entry.Machine.Get(), Rule.ModFunction, Rule.Value, Rule.Action == EAMAction::ModAction);
-			}
-		}
-		// Truck stations: Hold vehicles here on / off (kept in the entry, saved).
-		if (Cast<AFGBuildableDockingStation>(Entry.Machine))
-		{
-			for (const FAMReactionRule& Rule : Entry.Reactions)
-			{
-				if ((Rule.Action == EAMAction::HoldVehicles || Rule.Action == EAMAction::ReleaseVehicles) && Hears(Rule, Event))
-				{
-					Entry.bHoldVehicles = Rule.Action == EAMAction::HoldVehicles;
-					UE_LOG(LogAutomatedMachines, Log, TEXT("%s holds vehicles: %s"), *AMAS_Describe(Entry.Machine), Entry.bHoldVehicles ? TEXT("on") : TEXT("off"));
-					if (!Entry.bHoldVehicles)
-					{
-						ReleaseHeldVehicles(Entry, TEXT("released"));
-					}
-				}
-			}
-		}
-		// Railway signals: Block / Unblock (kept in the entry, saved).
-		if (AFGBuildableRailroadSignal* Signal = Cast<AFGBuildableRailroadSignal>(Entry.Machine))
-		{
-			for (const FAMReactionRule& Rule : Entry.Reactions)
-			{
-				if (AMRules::IsSignalAction(Rule.Action) && Hears(Rule, Event))
-				{
-					Entry.bSignalBlocked = Rule.Action == EAMAction::BlockSignal;
-					AMSignal::SetBlocked(Signal, Entry.bSignalBlocked);
-					UE_LOG(LogAutomatedMachines, Log, TEXT("%s %s"), *AMAS_Describe(Signal), Entry.bSignalBlocked ? TEXT("blocked") : TEXT("unblocked"));
-				}
-			}
-			continue;
-		}
-		// Power switches.
-		if (AFGBuildableCircuitSwitch* Switch = Cast<AFGBuildableCircuitSwitch>(Entry.Machine))
-		{
-			for (const FAMReactionRule& Rule : Entry.Reactions)
-			{
-				if (Hears(Rule, Event))
-				{
-					ApplySwitchAction(Switch, Rule);
-				}
-			}
-			continue;
-		}
-		AFGBuildableFactory* Factory = Cast<AFGBuildableFactory>(Entry.Machine);
-		if (!Factory)
-		{
-			continue;
-		}
+		// The machine's own actions (each heard once: AND checks remember what ran).
 		for (const FAMReactionRule& Rule : Entry.Reactions)
 		{
 			if (Hears(Rule, Event))
 			{
-				ApplyAction(Factory, Rule);
+				RunReaction(Entry, Rule);
 			}
 		}
 	}

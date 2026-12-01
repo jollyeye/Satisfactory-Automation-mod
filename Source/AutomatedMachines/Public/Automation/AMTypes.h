@@ -577,6 +577,14 @@ namespace AMRules
 	/** Somersloop amplification: its value is picked from the machine's levels (a dropdown). */
 	AUTOMATEDMACHINES_API bool ActionNeedsAmplification(EAMAction Action);
 
+	/**
+	 * Actions that set a state (on / off, a number, a choice) rather than do something once: added or
+	 * changed while their event is active, they apply at once (on that machine). Not one-shot actions
+	 * (delete, flush, message, sound, point to, toggles) nor Change recipe (it empties the slots).
+	 * Another mod's: those with an on / off switch, a number or a list of choices.
+	 */
+	AUTOMATEDMACHINES_API bool IsSettingAction(EAMAction Action, const UObject* Machine, FName ModFunction);
+
 	/** Another mod's action or condition (docs/MODDING.md). */
 	AUTOMATEDMACHINES_API bool IsModAction(EAMAction Action);
 	AUTOMATEDMACHINES_API bool IsModCondition(EAMCondition Condition);

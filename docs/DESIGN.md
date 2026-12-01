@@ -374,4 +374,8 @@ Full rules for mod makers: `docs/MODDING.md`.
 - **Blueprint library, optional dependency:** AM Trigger Event, AM Get Automation Subsystem (its On Event Triggered), AM Is Event Active.
 - The tab appears in the game's windows the mod hooks. A building with a window of its own or none (Road Maker's boom barrier) opens our **Automation window** instead: a dark backdrop, a frame titled AUTOMATION with an X, the building's Automation tab inside; Escape closes it. The other mod decides how players open it (it calls `OpenAutomationWindow` by name, no dependency).
 - Not cheats on our side: the other mod's functions decide what happens to its own building.
-- Editing (1 Dec 2026, issue #3): adding or switching a Hold vehicles action while its event is already active applies it at once to this station (when the active hold actions agree), without triggering the event again.
+
+## Editing an action while its event is active (decided 1 Dec 2026, from GitHub issue #3)
+- An action that **sets a state** (Running, Power, clock speed, priority, flow limit, Block, display text, Load mode, Output overflow, Replace fuel, Somersloop amplification, Hold vehicles, another mod's on / off, number or choice action such as Road Maker's barrier Mode), added or changed while its event (and its AND events) is active, **applies at once** on that machine. The event is not triggered again: its other listeners are not touched.
+- One-shot actions (delete, flush, show message, play sound, point to, the "or" toggles) and Change recipe (it empties the slots) wait for the event as before.
+- Unchanged actions do not run again when something else in the tab is edited.
