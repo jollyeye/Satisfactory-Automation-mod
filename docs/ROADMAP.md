@@ -4,7 +4,7 @@ Done and tested so far: see the table in `DEV-NOTES.md` ("What works").
 
 ## Next release
 
-- **Events Overview in the inventory** (GitHub #6, 6 Dec 2026, to test): the inventory window (Tab) gets a second tab with the HUB's Events Overview. Check: the tab shows after the research, clicking it shows the overview and hides the slots, Inventory brings them back, reopening starts on Inventory, the equipment window still fits on screen, locate and bins work. Widget dump to switch off before the release.
+- **Events Overview in the inventory** (GitHub #6): the inventory window (Tab) gets a second tab with the HUB's Events Overview. Done and tested 6 Dec 2026. Widget dump switched off again.
 
 ## Release 1.2.1 (1 Dec 2026)
 

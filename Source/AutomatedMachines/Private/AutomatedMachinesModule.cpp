@@ -31,8 +31,7 @@ void FAutomatedMachinesModule::StartupModule()
 
 	// Development only: writes the widget tree of open machine windows to the log, so we can find
 	// where the Automation section can be inserted. Off for releases (1.0.0); switch on when hooking a new window.
-	// On for the player's menu (6 Dec 2026, GitHub #6): switch off again before the release.
-	AMWidgetDump::Install();
+	// AMWidgetDump::Install();
 	// Lists the game's UI / alert sounds (used to pick the Play sound sounds); off, not needed now.
 	// AMWidgetDump::InstallSoundDump();
 #endif

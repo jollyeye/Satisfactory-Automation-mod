@@ -322,7 +322,7 @@ Both in `/Game/FactoryGame/Buildable/Factory/FrackingSmasher/UI/`, one page each
 - Well extractor `BPW_FrackingExtractor_C`: page `CanvasPanel_43` with `DarkBG`, `bg`, `mFluidTank`, `mFlowRateGauge`, `BPW_ProductionDisplay`. No standby button, no clock speed.
 The Automation tab is hooked as a sibling of `bg` in both (unique in each window).
 
-### Player inventory (Tab key), 6 Dec 2026, to test
+### Player inventory (Tab key), tested 6 Dec 2026
 
 Not `Widget_FrankenMenu` (map, recipes...: a guess from the asset names, never even constructed). Found with the
 dump's "shown" logger (logs every top-level widget and game window as it opens): `Widget_PlayerInventory_C`
