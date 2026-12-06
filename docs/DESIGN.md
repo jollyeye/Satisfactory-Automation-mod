@@ -29,7 +29,7 @@ For machines (production, extractors, generators, storage, stations, switches, P
 
 ## Events Overview (decided 18 Nov 2026)
 The HUB's second tab, in the card style.
-- **Also in the player's menu** (decided 6 Dec 2026, GitHub #6): the menu the Tab key opens (inventory, map, recipes, messages, to-do list) gets the same Events Overview as its last tab, so it can be read anywhere without walking to the HUB. Same page, same actions (search, sort, lists, locate, bins). The inventory panel is hidden on it, like on the HUB's pages, and comes back on the pages that have it.
+- **Also in the inventory** (decided 6 Dec 2026, GitHub #6): the inventory window (Tab key) gets a second tab, **Events Overview**, next to its Inventory tab, so events can be read anywhere without walking to the HUB. Same page, same actions (search, sort, lists, locate, bins). On it the inventory slots are hidden; the Inventory tab brings them back. The inventory always opens on the Inventory tab.
 - **Left card:** a **search** field (filters events by name) and the table **Event | Triggered by | Listening | Last triggered | bin**. Click a column's name to sort by it; again to reverse; an arrow shows the order. Last triggered reads "12s ago", "18m ago", "3h ago", "2d ago" or "Never" (orange within the last minute) and counts on by itself; it is kept in the save.
 - **One bin per event:** held 1.2 s, a circle fills up clockwise on the bin itself (no popup), then the event is deleted everywhere: from every machine (and the HUB / MAM) triggering it and every listener (actions, sign designs, light and belt settings). Let go before: nothing happens.
 - A count of 0 shows in orange (the event is half-made).

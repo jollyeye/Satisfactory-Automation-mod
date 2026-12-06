@@ -129,11 +129,12 @@ namespace
 	const TCHAR* const AMWH_PowerSwitchWindow = TEXT("/Game/FactoryGame/Buildable/Factory/PowerSwitch/UI/BPW_PowerSwitch.BPW_PowerSwitch_C");
 	const TCHAR* const AMWH_PowerSwitchPages = TEXT("HorizontalBox_0");
 
-	// The player's menu (Tab key: inventory, map, recipes, messages, to-do list; issue #6): an Events Overview
-	// page, so it can be read anywhere. Its pages are size boxes side by side in sliding pages (from the
-	// asset: mMapSizeBox, mInboxSizeBox, mRecipesSizeBox, mTodoListSizeBox): hooked next to the to-do list's.
-	const TCHAR* const AMWH_PlayerMenuWindow = TEXT("/Game/FactoryGame/Interface/UI/BigMenu/Widget_FrankenMenu.Widget_FrankenMenu_C");
-	const TCHAR* const AMWH_PlayerMenuPageChild = TEXT("mTodoListSizeBox");
+	// The player's inventory (Tab key, dump 6 Dec 2026; issue #6): an Events Overview tab in its inventory window.
+	// Widget_PlayerInventory_C: HorizontalBox_0 holds the depot window, the inventory window (mInventoryWindow,
+	// a dark frame with one tab), mSideMenuVerticalSlot and the equipment window. Hooked into that box (through
+	// mSideMenuVerticalSlot), then the page moves itself into the inventory frame's row (single-page setup).
+	const TCHAR* const AMWH_PlayerMenuWindow = TEXT("/Game/FactoryGame/Character/Player/Widget_PlayerInventory.Widget_PlayerInventory_C");
+	const TCHAR* const AMWH_PlayerMenuPageChild = TEXT("mSideMenuVerticalSlot");
 
 	bool AMWH_Registered = false;
 
@@ -184,7 +185,7 @@ namespace
 		// A second page in the HUB: every alarm of the world (UAMAutomationTab in overview mode, by its name).
 		AMWH_HookPages(HookManager, AMWH_HubWindow, AMWH_HubPages, TEXT("AM_HubOverviewTabHook"), true,
 			EWidgetBlueprintHookParentType::Direct_Any, nullptr, TEXT("AM_OverviewTab"));
-		// The player's menu: the Events Overview only (no slot setup: a HorizontalBox slot's defaults are the same).
+		// The player's inventory: the Events Overview only (no slot setup: it moves itself into the inventory frame).
 		AMWH_HookPages(HookManager, AMWH_PlayerMenuWindow, AMWH_PlayerMenuPageChild, TEXT("AM_PlayerMenuOverviewTabHook"), false,
 			EWidgetBlueprintHookParentType::Indirect_Child, nullptr, TEXT("AM_OverviewTab"));
 		const FString MamWindow = AMWH_FindWidgetPath(AMWH_MamWindowName);

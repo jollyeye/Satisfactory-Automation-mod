@@ -75,10 +75,15 @@ namespace
 	const TCHAR* const AMAT_HubWindowClass = TEXT("BPW_Hub_C");
 	const TCHAR* const AMAT_MamWindowClass = TEXT("BPW_MAM_C");
 	const TCHAR* const AMAT_PowerStorageWindowClass = TEXT("BPW_PowerStorage_C");
-	/** The player's menu (Tab key): inventory, map, recipes, messages, to-do list. */
-	const TCHAR* const AMAT_PlayerMenuWindowClass = TEXT("Widget_FrankenMenu_C");
+	/**
+	 * The player's inventory (Tab key, dump 6 Dec 2026): Widget_PlayerInventory_C, its inventory window is the
+	 * frame mInventoryWindow (one tab, an empty WindowBody, the inventory in the frame's mInventorySizeBox).
+	 */
+	const TCHAR* const AMAT_PlayerMenuWindowClass = TEXT("Widget_PlayerInventory_C");
+	const FName AMAT_PlayerInventoryFrameProperty(TEXT("mInventoryWindow"));
 	const FName AMAT_InventoryBoxProperty(TEXT("mInventorySizeBox"));
-	const FName AMAT_CanShowInventoryProperty(TEXT("mCanShowInventory"));
+	/** The Events Overview's width in the inventory (the HUB's is as wide as its Select Milestone page). */
+	constexpr float AMAT_InventoryOverviewWidth = 1200.f;
 	const FName AMAT_ActiveTabChangedProperty(TEXT("OnActiveTabChanged"));
 	const FName AMAT_ProductionPageName(TEXT("mManufacturingTab"));
 	const FName AMAT_WindowBodyProperty(TEXT("WindowBody"));
@@ -280,6 +285,11 @@ UObject* UAMAutomationTab::GetWindowFrame() const
 	// first variable holding a Widget_Window_DarkMode_C.
 	const UUserWidget* Host = GetHostWindow();
 	if (UObject* Frame = AMAT_GetObject(Host, AMAT_FrameProperty))
+	{
+		return Frame;
+	}
+	// The player's inventory holds several frames (inventory, equipment, depot): the inventory's.
+	if (UObject* Frame = AMAT_GetObject(Host, AMAT_PlayerInventoryFrameProperty))
 	{
 		return Frame;
 	}
@@ -2731,7 +2741,8 @@ void UAMAutomationTab::NativeOnInitialized()
 	bAlarmsOnlyMode = Host && !bWorldMode && Host->GetClass()->GetName() == AMAT_PowerStorageWindowClass;
 	bOverviewMode = bWorldMode && GetFName() == FName(TEXT("AM_OverviewTab"));
 	// No sliding pages (the miner's window): we make our own switch between its page and ours.
-	bSinglePageMode = Host && !bWorldMode && !FindFProperty<FObjectPropertyBase>(Host->GetClass(), AMAT_SlidingTabsProperty);
+	// The inventory too (world mode for the overview, but a one-tab window).
+	bSinglePageMode = Host && (!bWorldMode || bPlayerMenuMode) && !FindFProperty<FObjectPropertyBase>(Host->GetClass(), AMAT_SlidingTabsProperty);
 	BuildLayout();
 	if (bSinglePageMode)
 	{
@@ -2750,14 +2761,13 @@ void UAMAutomationTab::NativeConstruct()
 	const bool bUnlocked = AMResearch::IsAutomationUnlocked(this);
 	if (bPlayerMenuMode)
 	{
-		UE_LOG(LogAutomatedMachines, Log, TEXT("Events Overview (player menu): constructed in %s, researched: %s"),
+		UE_LOG(LogAutomatedMachines, Log, TEXT("Events Overview (inventory): constructed in %s, researched: %s"),
 			*GetNameSafe(GetHostWindow()), bUnlocked ? TEXT("yes") : TEXT("no"));
 	}
 	if (!bUnlocked)
 	{
 		SetVisibility(ESlateVisibility::Collapsed);
-		// The player's menu is made once, when the game's interface is (before the save's research is
-		// known, and kept open or closed afterwards): look again until the research is done.
+		// The inventory may be made before the save's research is known: look again until it is done.
 		if (bPlayerMenuMode)
 		{
 			if (UWorld* World = GetWorld())
@@ -2780,16 +2790,16 @@ void UAMAutomationTab::CheckUnlockedLater()
 	{
 		World->GetTimerManager().ClearTimer(mUnlockCheckTimer);
 	}
-	UE_LOG(LogAutomatedMachines, Log, TEXT("Events Overview (player menu): research done, adding the tab"));
-	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	UE_LOG(LogAutomatedMachines, Log, TEXT("Events Overview (inventory): research done, adding the tab"));
+	if (!bSinglePageMode)
+	{
+		SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	}
 	SetupAfterConstruct();
 }
 
 void UAMAutomationTab::SetupAfterConstruct()
 {
-	// The player's menu can be opened again (reused): its own pages set the inventory panel.
-	bInventoryHiddenByUs = false;
-
 	UObject* Frame = GetWindowFrame();
 	if (!bBoundToFrame && Frame)
 	{
@@ -2945,15 +2955,6 @@ void UAMAutomationTab::OnActiveTabChanged(UWidget* PreviouslyActiveWidget, UWidg
 			World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateUObject(this, &UAMAutomationTab::HideInventory));
 		}
 	}
-	else if (PreviouslyActiveWidget == this && bPlayerMenuMode)
-	{
-		// The player's menu: its inventory panel back as the new page has it (after the game's own handler).
-		mPageAfterUs = ActiveWidget;
-		if (UWorld* World = GetWorld())
-		{
-			World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateUObject(this, &UAMAutomationTab::RestoreInventoryAfterUs));
-		}
-	}
 	else if (PreviouslyActiveWidget == this && ActiveWidget && ActiveWidget->GetFName() == AMAT_ProductionPageName)
 	{
 		// Back to Production: its inventory panel again (the game may not do it when coming from us).
@@ -2975,40 +2976,7 @@ void UAMAutomationTab::OnActiveTabChanged(UWidget* PreviouslyActiveWidget, UWidg
 
 void UAMAutomationTab::HideInventory()
 {
-	if (bPlayerMenuMode && !bInventoryHiddenByUs)
-	{
-		// The player's menu shows its inventory on some pages only: remember it, to put it back.
-		const UWidget* InventoryBox = Cast<UWidget>(AMAT_GetObject(GetWindowFrame(), AMAT_InventoryBoxProperty));
-		bInventoryWasShown = InventoryBox && InventoryBox->IsVisible();
-		bInventoryHiddenByUs = true;
-	}
 	SetInventoryShown(false);
-}
-
-void UAMAutomationTab::RestoreInventoryAfterUs()
-{
-	if (!bInventoryHiddenByUs)
-	{
-		return;
-	}
-	bInventoryHiddenByUs = false;
-	// The page we went to says whether it has the inventory (if it has such a setting), else as it was.
-	bool bShow = bInventoryWasShown;
-	if (const UWidget* Page = mPageAfterUs.Get())
-	{
-		const UObject* PageObject = Page;
-		if (const USizeBox* Box = Cast<USizeBox>(Page); Box && Box->GetChildrenCount() > 0)
-		{
-			PageObject = Box->GetChildAt(0);
-		}
-		if (const FBoolProperty* CanShow = PageObject ? FindFProperty<FBoolProperty>(PageObject->GetClass(), AMAT_CanShowInventoryProperty) : nullptr)
-		{
-			bShow = CanShow->GetPropertyValue_InContainer(PageObject);
-		}
-	}
-	UE_LOG(LogAutomatedMachines, Log, TEXT("Events Overview (player menu): left for %s, inventory %s"),
-		*GetNameSafe(mPageAfterUs.Get()), bShow ? TEXT("shown") : TEXT("hidden"));
-	SetInventoryShown(bShow);
 }
 
 void UAMAutomationTab::SetInventoryShown(bool bShow)
@@ -3247,7 +3215,21 @@ void UAMAutomationTab::ShowSinglePage(bool bAutomation)
 	// Our page keeps its own width; its height is the machine page's, so the window only changes width.
 	if (bAutomation)
 	{
-		const float PageHeight = static_cast<float>(mMachinePage->GetDesiredSize().Y);
+		// The inventory's window body is empty: its page is the inventory panel.
+		const UWidget* InventoryBox = bPlayerMenuMode ? Cast<UWidget>(AMAT_GetObject(GetWindowFrame(), AMAT_InventoryBoxProperty)) : nullptr;
+		const float PageHeight = static_cast<float>(InventoryBox && InventoryBox->IsVisible() ? InventoryBox->GetDesiredSize().Y : mMachinePage->GetDesiredSize().Y);
+		if (InventoryBox && PageHeight > 100.f)
+		{
+			mMachinePageHeight = PageHeight;
+		}
+		if (bPlayerMenuMode)
+		{
+			if (USizeBox* Root = Cast<USizeBox>(WidgetTree ? WidgetTree->RootWidget : nullptr))
+			{
+				Root->SetWidthOverride(AMAT_InventoryOverviewWidth);
+			}
+			UE_LOG(LogAutomatedMachines, Log, TEXT("Events Overview (inventory): shown, height %.0f"), mMachinePageHeight);
+		}
 		if (mMachinePage->GetVisibility() != ESlateVisibility::Collapsed && PageHeight > 100.f)
 		{
 			mMachinePageHeight = PageHeight;

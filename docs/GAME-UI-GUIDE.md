@@ -322,10 +322,16 @@ Both in `/Game/FactoryGame/Buildable/Factory/FrackingSmasher/UI/`, one page each
 - Well extractor `BPW_FrackingExtractor_C`: page `CanvasPanel_43` with `DarkBG`, `bg`, `mFluidTank`, `mFlowRateGauge`, `BPW_ProductionDisplay`. No standby button, no clock speed.
 The Automation tab is hooked as a sibling of `bg` in both (unique in each window).
 
-### Player menu (Tab key), 6 Dec 2026, to test
+### Player inventory (Tab key), 6 Dec 2026, to test
 
-`Widget_FrankenMenu_C` (`/Game/FactoryGame/Interface/UI/BigMenu/`): the menu with the inventory, map, recipes,
-messages and to-do list. Kind A: `Widget_SlidingTabs`, pages are size boxes (`mMapSizeBox`, `mInboxSizeBox`,
-`mRecipesSizeBox`, `mTodoListSizeBox`). Hooked as Indirect_Child of `mTodoListSizeBox` (no page box name needed).
-It shows its inventory panel only on some pages (`mCanShowInventory`): when leaving our page, put the panel back
-as the new page wants it, not always shown.
+Not `Widget_FrankenMenu` (map, recipes...: a guess from the asset names, never even constructed). Found with the
+dump's "shown" logger (logs every top-level widget and game window as it opens): `Widget_PlayerInventory_C`
+(`/Game/FactoryGame/Character/Player/`). It holds **three** dark frames side by side in `HorizontalBox_0`: the
+depot window (`mCentralStorage`, collapsed), the inventory window `mInventoryWindow` (one tab, an empty
+`WindowBody`, the slots in the frame's `mInventorySizeBox`) and the equipment window. Treated as a Kind B window:
+hooked as Indirect_Child of `mSideMenuVerticalSlot`, then moved into `mInventoryWindow`'s `WindowHBox`. Find the
+frame by its name `mInventoryWindow`, not by class (the first frame variable may be another window). The page
+height comes from `mInventorySizeBox`, since the body is empty.
+
+**Lesson:** when you do not know which widget a key or a menu opens, run the "shown" logger first instead of
+guessing from asset names.

@@ -504,18 +504,10 @@ private:
 	bool bAlarmsOnlyMode = false;
 
 	/**
-	 * The player's menu (Tab key: inventory, map, recipes, messages, to-do list; Widget_FrankenMenu):
-	 * the Events Overview only, so it can be read anywhere (issue #6).
+	 * The player's inventory (Tab key, Widget_PlayerInventory_C): the Events Overview only, as a second tab of
+	 * its inventory window, so it can be read anywhere (issue #6). A one-tab window: the single-page setup.
 	 */
 	bool bPlayerMenuMode = false;
-
-	/** Player menu: we hid its inventory panel on our page, and whether it showed before. */
-	bool bInventoryHiddenByUs = false;
-	bool bInventoryWasShown = false;
-
-	/** Player menu: after leaving our page, the inventory panel as the new page wants it. */
-	void RestoreInventoryAfterUs();
-	TWeakObjectPtr<UWidget> mPageAfterUs;
 
 	/**
 	 * Sliding pages (production window, HUB): our page as high as the game's tallest page, so our
