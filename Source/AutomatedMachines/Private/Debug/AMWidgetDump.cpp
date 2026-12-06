@@ -38,7 +38,7 @@ namespace
 {
 	// Windows whose whole widget tree is written to the log (once per class).
 	const TCHAR* const AMWD_TreeClasses[] = {
-		TEXT("Widget_FrankenMenu_C"),
+		TEXT("None_Placeholder_C"),
 	};
 
 	// Widgets inside those windows whose variables (with values) and functions are written too:
@@ -92,7 +92,7 @@ namespace
 
 	/** Also every window whose class name contains one of these (the MAM's research window, 5 Nov 2026). */
 	const TCHAR* const AMWD_TreeKeywords[] = {
-		TEXT("MAM"), TEXT("Research"),
+		TEXT("Inventory_Menu_Placeholder"),
 	};
 
 	bool AMWD_IsTreeClass(const FString& ClassName)
@@ -270,10 +270,84 @@ namespace
 			|| Object->IsA<AFGBuildableSplitterSmart>() || Object->IsA<AFGBuildableMergerPriority>() || Object->IsA<AFGBuildablePowerBooster>() || Object->IsA<AFGCentralStorageContainer>() || Object->IsA<AFGBuildableFrackingActivator>());
 	}
 
+	/** Top-level widgets (on the screen by themselves) and whether they showed at the last check. */
+	TMap<TWeakObjectPtr<UUserWidget>, bool> AMWD_TopLevelShown;
+
+	/** A window of the game: it holds the dark window frame. */
+	bool AMWD_HasWindowFrame(const UUserWidget* Widget)
+	{
+		for (TFieldIterator<FObjectPropertyBase> It(Widget->GetClass()); It; ++It)
+		{
+			const UObject* Value = It->GetObjectPropertyValue_InContainer(Widget);
+			if (Value && Value->GetClass()->GetName() == TEXT("Widget_Window_DarkMode_C"))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Logs every top-level widget that comes on screen ("[WidgetDump] shown: ...") and every visible game
+	 * window, even inside another widget, with its tree once per class: open a menu (the inventory with
+	 * the Tab key) and the log says which widget it is and where its pages are.
+	 */
+	void AMWD_LogShownWidgets(const TArray<UUserWidget*>& Widgets)
+	{
+		for (UUserWidget* Widget : Widgets)
+		{
+			if (!Widget)
+			{
+				continue;
+			}
+			const bool bTopLevel = Widget->IsInViewport();
+			const bool bWindow = AMWD_HasWindowFrame(Widget);
+			if (!bTopLevel && !bWindow)
+			{
+				continue;
+			}
+			const bool bShown = Widget->IsVisible() && (!bWindow || bTopLevel || Widget->GetCachedGeometry().GetLocalSize().X > 0.f);
+			bool& bWasShown = AMWD_TopLevelShown.FindOrAdd(Widget, false);
+			if (bShown == bWasShown)
+			{
+				continue;
+			}
+			bWasShown = bShown;
+			UE_LOG(LogAutomatedMachines, Log, TEXT("[WidgetDump] %s: %s%s%s (inside: %s) path %s"), bShown ? TEXT("shown") : TEXT("hidden"),
+				*Widget->GetClass()->GetName(), bTopLevel ? TEXT(" [top level]") : TEXT(""), bWindow ? TEXT(" [game window]") : TEXT(""),
+				*AMWD_OuterChain(Widget), *Widget->GetClass()->GetPathName());
+			if (!bShown || !bWindow)
+			{
+				continue;
+			}
+			bool bTreeAlreadyDone = false;
+			AMWD_TreeDone.Add(Widget->GetClass()->GetFName(), &bTreeAlreadyDone);
+			if (bTreeAlreadyDone)
+			{
+				continue;
+			}
+			UE_LOG(LogAutomatedMachines, Log, TEXT("[WidgetDump] ===== begin %s (inside: %s) path %s ====="),
+				*Widget->GetClass()->GetName(), *AMWD_OuterChain(Widget), *Widget->GetClass()->GetPathName());
+			int32 Lines = 0;
+			TArray<UUserWidget*> UserWidgets;
+			AMWD_DumpWidget(Widget, 0, Lines, UserWidgets);
+			UE_LOG(LogAutomatedMachines, Log, TEXT("[WidgetDump] ===== end %s (%d lines) ====="), *Widget->GetClass()->GetName(), Lines);
+			AMWD_DumpReflection(Widget);
+			for (UUserWidget* Inner : UserWidgets)
+			{
+				if (Inner && Inner != Widget && AMWD_IsReflectionClass(Inner->GetClass()->GetName()))
+				{
+					AMWD_DumpReflection(Inner);
+				}
+			}
+		}
+	}
+
 	void AMWD_CheckWorld(UWorld* World)
 	{
 		TArray<UUserWidget*> Widgets;
 		UWidgetBlueprintLibrary::GetAllWidgetsOfClass(World, Widgets, UUserWidget::StaticClass(), false);
+		AMWD_LogShownWidgets(Widgets);
 
 		for (UUserWidget* Widget : Widgets)
 		{
