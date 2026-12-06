@@ -129,6 +129,12 @@ namespace
 	const TCHAR* const AMWH_PowerSwitchWindow = TEXT("/Game/FactoryGame/Buildable/Factory/PowerSwitch/UI/BPW_PowerSwitch.BPW_PowerSwitch_C");
 	const TCHAR* const AMWH_PowerSwitchPages = TEXT("HorizontalBox_0");
 
+	// The player's menu (Tab key: inventory, map, recipes, messages, to-do list; issue #6): an Events Overview
+	// page, so it can be read anywhere. Its pages are size boxes side by side in sliding pages (from the
+	// asset: mMapSizeBox, mInboxSizeBox, mRecipesSizeBox, mTodoListSizeBox): hooked next to the to-do list's.
+	const TCHAR* const AMWH_PlayerMenuWindow = TEXT("/Game/FactoryGame/Interface/UI/BigMenu/Widget_FrankenMenu.Widget_FrankenMenu_C");
+	const TCHAR* const AMWH_PlayerMenuPageChild = TEXT("mTodoListSizeBox");
+
 	bool AMWH_Registered = false;
 
 	/** Adds UAMAutomationTab as the last page of a window's tab pages. */
@@ -178,6 +184,9 @@ namespace
 		// A second page in the HUB: every alarm of the world (UAMAutomationTab in overview mode, by its name).
 		AMWH_HookPages(HookManager, AMWH_HubWindow, AMWH_HubPages, TEXT("AM_HubOverviewTabHook"), true,
 			EWidgetBlueprintHookParentType::Direct_Any, nullptr, TEXT("AM_OverviewTab"));
+		// The player's menu: the Events Overview only (no slot setup: a HorizontalBox slot's defaults are the same).
+		AMWH_HookPages(HookManager, AMWH_PlayerMenuWindow, AMWH_PlayerMenuPageChild, TEXT("AM_PlayerMenuOverviewTabHook"), false,
+			EWidgetBlueprintHookParentType::Indirect_Child, nullptr, TEXT("AM_OverviewTab"));
 		const FString MamWindow = AMWH_FindWidgetPath(AMWH_MamWindowName);
 		UE_LOG(LogAutomatedMachines, Log, TEXT("MAM window: %s"), MamWindow.IsEmpty() ? TEXT("not found") : *MamWindow);
 		if (!MamWindow.IsEmpty())

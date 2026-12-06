@@ -321,3 +321,11 @@ Both in `/Game/FactoryGame/Buildable/Factory/FrackingSmasher/UI/`, one page each
 - Pressurizer `BPW_FrackingSmasher_C`, title "Resource Well Pressurizer": page `CanvasPanel_101` with `bg`, `mStandbyButton` (`Widget_StandbyButton_C`), `Widget_Overclock` (clock speed slider, "Target production rate", shard slots).
 - Well extractor `BPW_FrackingExtractor_C`: page `CanvasPanel_43` with `DarkBG`, `bg`, `mFluidTank`, `mFlowRateGauge`, `BPW_ProductionDisplay`. No standby button, no clock speed.
 The Automation tab is hooked as a sibling of `bg` in both (unique in each window).
+
+### Player menu (Tab key), 6 Dec 2026, to test
+
+`Widget_FrankenMenu_C` (`/Game/FactoryGame/Interface/UI/BigMenu/`): the menu with the inventory, map, recipes,
+messages and to-do list. Kind A: `Widget_SlidingTabs`, pages are size boxes (`mMapSizeBox`, `mInboxSizeBox`,
+`mRecipesSizeBox`, `mTodoListSizeBox`). Hooked as Indirect_Child of `mTodoListSizeBox` (no page box name needed).
+It shows its inventory panel only on some pages (`mCanShowInventory`): when leaving our page, put the panel back
+as the new page wants it, not always shown.

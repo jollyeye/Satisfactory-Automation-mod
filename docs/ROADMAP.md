@@ -2,6 +2,10 @@
 
 Done and tested so far: see the table in `DEV-NOTES.md` ("What works").
 
+## Next release
+
+- **Events Overview in the player's menu** (GitHub #6, 6 Dec 2026, to test): the Tab menu gets the HUB's Events Overview as a last tab. Check: the tab shows after the research, the page slides in, the inventory panel hides on it and comes back on the other pages, the map / recipes / messages / to-do list still work, locate and bins work.
+
 ## Release 1.2.1 (1 Dec 2026)
 
 - Hold vehicles fixes (GitHub #3, #4), tested 1 Dec 2026: only trucks on the parking spot are held.

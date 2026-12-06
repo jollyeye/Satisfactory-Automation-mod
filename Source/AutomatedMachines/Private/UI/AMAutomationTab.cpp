@@ -75,6 +75,10 @@ namespace
 	const TCHAR* const AMAT_HubWindowClass = TEXT("BPW_Hub_C");
 	const TCHAR* const AMAT_MamWindowClass = TEXT("BPW_MAM_C");
 	const TCHAR* const AMAT_PowerStorageWindowClass = TEXT("BPW_PowerStorage_C");
+	/** The player's menu (Tab key): inventory, map, recipes, messages, to-do list. */
+	const TCHAR* const AMAT_PlayerMenuWindowClass = TEXT("Widget_FrankenMenu_C");
+	const FName AMAT_InventoryBoxProperty(TEXT("mInventorySizeBox"));
+	const FName AMAT_CanShowInventoryProperty(TEXT("mCanShowInventory"));
 	const FName AMAT_ActiveTabChangedProperty(TEXT("OnActiveTabChanged"));
 	const FName AMAT_ProductionPageName(TEXT("mManufacturingTab"));
 	const FName AMAT_WindowBodyProperty(TEXT("WindowBody"));
@@ -2722,7 +2726,8 @@ void UAMAutomationTab::NativeOnInitialized()
 	// In the HUB terminal: world actions only.
 	const UUserWidget* Host = GetHostWindow();
 	bMamMode = Host && Host->GetClass()->GetName() == AMAT_MamWindowClass;
-	bWorldMode = Host && (Host->GetClass()->GetName() == AMAT_HubWindowClass || bMamMode);
+	bPlayerMenuMode = Host && Host->GetClass()->GetName() == AMAT_PlayerMenuWindowClass;
+	bWorldMode = Host && (Host->GetClass()->GetName() == AMAT_HubWindowClass || bMamMode || bPlayerMenuMode);
 	bAlarmsOnlyMode = Host && !bWorldMode && Host->GetClass()->GetName() == AMAT_PowerStorageWindowClass;
 	bOverviewMode = bWorldMode && GetFName() == FName(TEXT("AM_OverviewTab"));
 	// No sliding pages (the miner's window): we make our own switch between its page and ours.
@@ -2747,6 +2752,9 @@ void UAMAutomationTab::NativeConstruct()
 		SetVisibility(ESlateVisibility::Collapsed);
 		return;
 	}
+
+	// The player's menu can be opened again (reused): its own pages set the inventory panel.
+	bInventoryHiddenByUs = false;
 
 	UObject* Frame = GetWindowFrame();
 	if (!bBoundToFrame && Frame)
@@ -2902,6 +2910,15 @@ void UAMAutomationTab::OnActiveTabChanged(UWidget* PreviouslyActiveWidget, UWidg
 			World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateUObject(this, &UAMAutomationTab::HideInventory));
 		}
 	}
+	else if (PreviouslyActiveWidget == this && bPlayerMenuMode)
+	{
+		// The player's menu: its inventory panel back as the new page has it (after the game's own handler).
+		mPageAfterUs = ActiveWidget;
+		if (UWorld* World = GetWorld())
+		{
+			World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateUObject(this, &UAMAutomationTab::RestoreInventoryAfterUs));
+		}
+	}
 	else if (PreviouslyActiveWidget == this && ActiveWidget && ActiveWidget->GetFName() == AMAT_ProductionPageName)
 	{
 		// Back to Production: its inventory panel again (the game may not do it when coming from us).
@@ -2923,7 +2940,40 @@ void UAMAutomationTab::OnActiveTabChanged(UWidget* PreviouslyActiveWidget, UWidg
 
 void UAMAutomationTab::HideInventory()
 {
+	if (bPlayerMenuMode && !bInventoryHiddenByUs)
+	{
+		// The player's menu shows its inventory on some pages only: remember it, to put it back.
+		const UWidget* InventoryBox = Cast<UWidget>(AMAT_GetObject(GetWindowFrame(), AMAT_InventoryBoxProperty));
+		bInventoryWasShown = InventoryBox && InventoryBox->IsVisible();
+		bInventoryHiddenByUs = true;
+	}
 	SetInventoryShown(false);
+}
+
+void UAMAutomationTab::RestoreInventoryAfterUs()
+{
+	if (!bInventoryHiddenByUs)
+	{
+		return;
+	}
+	bInventoryHiddenByUs = false;
+	// The page we went to says whether it has the inventory (if it has such a setting), else as it was.
+	bool bShow = bInventoryWasShown;
+	if (const UWidget* Page = mPageAfterUs.Get())
+	{
+		const UObject* PageObject = Page;
+		if (const USizeBox* Box = Cast<USizeBox>(Page); Box && Box->GetChildrenCount() > 0)
+		{
+			PageObject = Box->GetChildAt(0);
+		}
+		if (const FBoolProperty* CanShow = PageObject ? FindFProperty<FBoolProperty>(PageObject->GetClass(), AMAT_CanShowInventoryProperty) : nullptr)
+		{
+			bShow = CanShow->GetPropertyValue_InContainer(PageObject);
+		}
+	}
+	UE_LOG(LogAutomatedMachines, Log, TEXT("Events Overview (player menu): left for %s, inventory %s"),
+		*GetNameSafe(mPageAfterUs.Get()), bShow ? TEXT("shown") : TEXT("hidden"));
+	SetInventoryShown(bShow);
 }
 
 void UAMAutomationTab::SetInventoryShown(bool bShow)
