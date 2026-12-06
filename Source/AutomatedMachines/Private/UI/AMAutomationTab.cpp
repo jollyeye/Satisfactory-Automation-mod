@@ -2747,12 +2747,46 @@ void UAMAutomationTab::NativeConstruct()
 	Super::NativeConstruct();
 
 	// No tab until "Automated Machines" is researched in the MAM.
-	if (!AMResearch::IsAutomationUnlocked(this))
+	const bool bUnlocked = AMResearch::IsAutomationUnlocked(this);
+	if (bPlayerMenuMode)
+	{
+		UE_LOG(LogAutomatedMachines, Log, TEXT("Events Overview (player menu): constructed in %s, researched: %s"),
+			*GetNameSafe(GetHostWindow()), bUnlocked ? TEXT("yes") : TEXT("no"));
+	}
+	if (!bUnlocked)
 	{
 		SetVisibility(ESlateVisibility::Collapsed);
+		// The player's menu is made once, when the game's interface is (before the save's research is
+		// known, and kept open or closed afterwards): look again until the research is done.
+		if (bPlayerMenuMode)
+		{
+			if (UWorld* World = GetWorld())
+			{
+				World->GetTimerManager().SetTimer(mUnlockCheckTimer, FTimerDelegate::CreateUObject(this, &UAMAutomationTab::CheckUnlockedLater), 2.f, true);
+			}
+		}
 		return;
 	}
+	SetupAfterConstruct();
+}
 
+void UAMAutomationTab::CheckUnlockedLater()
+{
+	if (!AMResearch::IsAutomationUnlocked(this))
+	{
+		return;
+	}
+	if (UWorld* World = GetWorld())
+	{
+		World->GetTimerManager().ClearTimer(mUnlockCheckTimer);
+	}
+	UE_LOG(LogAutomatedMachines, Log, TEXT("Events Overview (player menu): research done, adding the tab"));
+	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	SetupAfterConstruct();
+}
+
+void UAMAutomationTab::SetupAfterConstruct()
+{
 	// The player's menu can be opened again (reused): its own pages set the inventory panel.
 	bInventoryHiddenByUs = false;
 
@@ -2822,6 +2856,7 @@ void UAMAutomationTab::NativeDestruct()
 	if (UWorld* World = GetWorld())
 	{
 		World->GetTimerManager().ClearTimer(mGridCheckTimer);
+		World->GetTimerManager().ClearTimer(mUnlockCheckTimer);
 		World->GetTimerManager().ClearTimer(mLiveStateTimer);
 		World->GetTimerManager().ClearTimer(mTimeCellsTimer);
 	}

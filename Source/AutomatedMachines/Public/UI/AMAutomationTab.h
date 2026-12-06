@@ -468,6 +468,13 @@ private:
 	UPROPERTY()
 	TObjectPtr<UTextBlock> mGridWarningText;
 	FTimerHandle mGridCheckTimer;
+
+	/** Player menu: made before the research is known; checked every 2 s until it is done. */
+	FTimerHandle mUnlockCheckTimer;
+	void CheckUnlockedLater();
+
+	/** What NativeConstruct does once automation is researched (tab entry, bindings, rules). */
+	void SetupAfterConstruct();
 	void CheckJoinedGrids();
 
 	/** Labels of the "+ Add" buttons (they get the row font). */
