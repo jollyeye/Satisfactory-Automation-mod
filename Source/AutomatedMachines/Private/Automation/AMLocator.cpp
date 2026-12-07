@@ -30,34 +30,8 @@ namespace
 	/** Closer than this to the machine's edge, in cm (a foundation): arrived, the markers go. */
 	constexpr float AMLC_ArriveDistance = 800.f;
 
-	/**
-	 * At the latest after this long, in seconds: as long as the resource scanner's marks (decided 7 Dec 2026, now
-	 * that the Events Overview is in the inventory too). Read once from the scanner's own setting
-	 * (BP_ResourceScanner's mRepresentationLifeSpan); 15 minutes if it cannot be read.
-	 */
-	constexpr double AMLC_FallbackMaxSeconds = 15.0 * 60.0;
-	const TCHAR* const AMLC_ResourceScannerClass = TEXT("/Game/FactoryGame/Equipment/ResourceScanner/BP_ResourceScanner.BP_ResourceScanner_C");
-
-	double AMLC_MaxSeconds()
-	{
-		static double Seconds = -1.0;
-		if (Seconds > 0.0)
-		{
-			return Seconds;
-		}
-		Seconds = AMLC_FallbackMaxSeconds;
-		const UClass* Scanner = LoadClass<UObject>(nullptr, AMLC_ResourceScannerClass);
-		const UObject* Defaults = Scanner ? Scanner->GetDefaultObject() : nullptr;
-		const FFloatProperty* LifeSpan = Defaults ? FindFProperty<FFloatProperty>(Scanner, TEXT("mRepresentationLifeSpan")) : nullptr;
-		const float Value = LifeSpan ? LifeSpan->GetPropertyValue_InContainer(Defaults) : 0.f;
-		if (Value > 0.f)
-		{
-			Seconds = Value;
-		}
-		UE_LOG(LogAutomatedMachines, Log, TEXT("Locate: marks last %.0f s (%s)"), Seconds,
-			Value > 0.f ? TEXT("the resource scanner's") : TEXT("scanner's time not found, 15 minutes"));
-		return Seconds;
-	}
+	/** At the latest after this long, in seconds (3 minutes, decided 7 Dec 2026; was 15). */
+	constexpr double AMLC_MaxSeconds = 3.0 * 60.0;
 
 	/** The ring effect again every this many seconds. */
 	constexpr double AMLC_PulseSeconds = 4.0;
@@ -311,7 +285,7 @@ bool AAMLocator::Start(AActor* Target, UTexture2D* Icon, const FString& Name, co
 	{
 		return false;
 	}
-	// Already shown: it starts counting again (the resource scanner's time), with a ping.
+	// Already shown: it starts counting again (the 3 minutes), with a ping.
 	if (FLocated* Shown = mLocated.FindByPredicate([Target](const FLocated& Entry) { return Entry.Target.Get() == Target; }))
 	{
 		Shown->Start = FPlatformTime::Seconds();
@@ -391,7 +365,7 @@ void AAMLocator::Check()
 			Stop(Index, TEXT("arrived"));
 			continue;
 		}
-		if (Now - Entry.Start > AMLC_MaxSeconds())
+		if (Now - Entry.Start > AMLC_MaxSeconds)
 		{
 			Stop(Index, TEXT("time"));
 			continue;

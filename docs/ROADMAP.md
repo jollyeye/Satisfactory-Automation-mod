@@ -5,7 +5,7 @@ Done and tested so far: see the table in `DEV-NOTES.md` ("What works").
 ## Release 1.3.0 (not released yet)
 
 - **Events Overview in the inventory** (GitHub #6): the inventory window (Tab) gets a second tab with the HUB's Events Overview. Done and tested 6 Dec 2026. Widget dump switched off again.
-- **Locate and Point to last as long as the resource scanner's marks** (7 Dec 2026, to test): the time is read from the scanner's own setting; was 15 minutes.
+- **Locate and Point to last 3 minutes** (7 Dec 2026; was 15 minutes).
 
 ## Release 1.2.1 (1 Dec 2026)
 

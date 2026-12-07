@@ -521,6 +521,6 @@ Actions card always present (18 Nov 2026): MAM and Power Storage get the card wi
 - So it is a one-tab window (Kind B): hook `AM_PlayerMenuOverviewTabHook` = Indirect_Child of `mSideMenuVerticalSlot` (into `HorizontalBox_0`), named `AM_OverviewTab`; `bPlayerMenuMode` (host `Widget_PlayerInventory_C`) is world mode (gives overview mode) **and** single-page mode, so the page moves into the inventory frame's `WindowHBox`, adds its tab entry, makes the buttons and switches with the single-page code. `GetWindowFrame` tries `mInventoryWindow` before scanning (the host has three frames). On our tab: height = the slots' (`mInventorySizeBox`) height measured before hiding them (min 560), width 1200. Log "Events Overview (inventory): constructed in ..., researched: ...", "... shown, height N". The FrankenMenu hook and its inventory-restore code are gone.
 - 6 Dec 2026: tested, works. Widget dump switched off again (the "shown" logger stays in the dump's code for next time).
 
-## Locate / Point to: the resource scanner's time (7 Dec 2026, to test)
-- `AMLocator.cpp`: `AMLC_MaxSeconds()` reads once the float `mRepresentationLifeSpan` from the CDO of `/Game/FactoryGame/Equipment/ResourceScanner/BP_ResourceScanner.BP_ResourceScanner_C` (declared in `AFGResourceScanner`, value set in the Blueprint), by reflection; 15 minutes if the class or value is missing. Log once: "Locate: marks last N s (the resource scanner's)".
-- The two Point to descriptions say "or as the resource scanner's marks do" instead of "after 15 minutes".
+## Locate / Point to: 3 minutes (7 Dec 2026)
+- `AMLC_MaxSeconds` in `AMLocator.cpp` is 3 minutes (was 15). Reading the resource scanner's own time (`mRepresentationLifeSpan`) was tried and dropped the same day: the user chose a fixed 3 minutes.
+- The two Point to descriptions say "or after 3 minutes".
