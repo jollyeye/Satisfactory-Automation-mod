@@ -402,9 +402,9 @@ FText AMRules::GetActionDescription(EAMAction Action)
 	case EAMAction::TogglePause:
 		return AMTY_Text(TEXT("Switches standby: a running machine is paused, a paused machine is resumed. Handy for one event that turns something on and off."));
 	case EAMAction::PointToTrigger:
-		return AMTY_Text(TEXT("Shows every player the machine that triggered the event, on the compass and the map, with a ring pulsing on it, like Locate in the Events Overview. It goes when the player gets close, or after 15 minutes. Its icon: the machine's, or one of the game's sign icons (warning, power, droplet...).\n\nWith \"and\": the machine whose event just completed it. Events the world triggers (milestone, research) point nowhere."));
+		return AMTY_Text(TEXT("Shows every player the machine that triggered the event, on the compass and the map, with a ring pulsing on it, like Locate in the Events Overview. It goes when the player gets close, or as the resource scanner's marks do. Its icon: the machine's, or one of the game's sign icons (warning, power, droplet...).\n\nWith \"and\": the machine whose event just completed it. Events the world triggers (milestone, research) point nowhere."));
 	case EAMAction::PointToThis:
-		return AMTY_Text(TEXT("Shows every player this machine on the compass and the map, with a ring pulsing on it, like Locate in the Events Overview. It goes when the player gets close, or after 15 minutes. Its icon: the machine's, or one of the game's sign icons (warning, power, droplet...)."));
+		return AMTY_Text(TEXT("Shows every player this machine on the compass and the map, with a ring pulsing on it, like Locate in the Events Overview. It goes when the player gets close, or as the resource scanner's marks do. Its icon: the machine's, or one of the game's sign icons (warning, power, droplet...)."));
 	case EAMAction::SetAmplification:
 		return AMTY_Text(TEXT("Sets how much the Somersloops in the machine amplify its production: 1x is none (normal output and power), 2x is double output from the same input, for much more power. The levels follow its Somersloop slots (one slot: 1x or 2x; four: 1x, 1.25x, 1.5x, 1.75x, 2x).\n\nOnly the Somersloops you placed in the machine count: with fewer than a level needs, it amplifies as far as they allow. Like the game, the change applies from the next item it makes."));
 	case EAMAction::SetClockSpeed:

@@ -355,6 +355,7 @@ A game update can change the game's code under the mod. When it does, the mod **
 
 ## Point to a machine (decided 24 Nov 2026)
 Two actions that show a machine to every player on the compass and the map, with a ring pulsing on it: the same as the Events Overview's Locate (until the player gets within 8 m of it, or 15 minutes). Triggered again while shown: it counts again from then, with a ping (never hidden by it).
+- **How long** (decided 7 Dec 2026): as long as the resource scanner's marks, read from the scanner's own setting (`mRepresentationLifeSpan` of `BP_ResourceScanner`), now that the Events Overview (and its Locate) is in the inventory too. Was 15 minutes; still 15 minutes if the scanner's time cannot be read. Locate and both Point to actions.
 - **Point to the machine** (HUB, a world action next to Show message): the machine that triggered the event. With AND (`A and B`): the machine whose event just completed it (decided: not also the machines keeping the other events active, which could be many). Events the world triggers (milestone, research) point nowhere.
 - **Point to this machine** (machine action): the listening machine itself. On every machine that has actions of its own; not the HUB, the MAM, Power Storage, signs, lights, splitters, mergers.
 - Added with "+ action" on the event's header, AND headers too; no new button.
