@@ -118,6 +118,12 @@ private:
 	 * make its tab buttons again after us (then our clicks were bound to buttons that are gone).
 	 * Another sign: set up again for it. New buttons: make ours again.
 	 */
+	/** Captures the edited row and sends everything, when the window closes (X) or is hidden (Escape). */
+	void SaveOnClose(const TCHAR* How);
+
+	/** Watch: whether the window was on screen at the last look (Escape hides it without destroying it). */
+	bool bWasOpen = false;
+
 	void Watch();
 
 	/** The window's tab list back to its own single tab (when it closes). */

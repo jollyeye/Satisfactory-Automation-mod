@@ -329,6 +329,19 @@ void UAMSignTabs::NativeConstruct()
 
 void UAMSignTabs::Watch()
 {
+	// Closed with Escape (GitHub #5, 7 Dec 2026): the game hides the window and keeps it for the next time,
+	// without destroying it, so NativeDestruct (the X) never saved the last edits. Save when it goes off screen.
+	const UUserWidget* Host = GetHostWindow();
+	const bool bOpen = Host && Host->IsVisible() && (Host->IsInViewport() || Host->GetParent() != nullptr) && IsVisible();
+	if (bWasOpen && !bOpen)
+	{
+		SaveOnClose(TEXT("hidden"));
+	}
+	bWasOpen = bOpen;
+	if (!bOpen)
+	{
+		return;
+	}
 	UpdateListHeight();
 	if (bSetUp && GetTarget() != mSetupTarget.Get())
 	{
@@ -337,6 +350,23 @@ void UAMSignTabs::Watch()
 		bSetUp = false;
 		mSetupTries = 0;
 		Setup();
+	}
+}
+
+void UAMSignTabs::SaveOnClose(const TCHAR* How)
+{
+	// The window still edits the building it was set up for (not yet another one; none counts: the game may
+	// clear it before we hear about the close).
+	const UObject* Target = GetTarget();
+	if (!bSetUp || !mSetupTarget.IsValid() || (Target && Target != mSetupTarget.Get()))
+	{
+		return;
+	}
+	CaptureEditor();
+	if (NumSlots() > 0 || bHadDesigns)
+	{
+		UE_LOG(LogAutomatedMachines, Log, TEXT("Side list: window %s, saving %s"), How, *GetNameSafe(mSetupTarget.Get()));
+		SendDesigns();
 	}
 }
 
@@ -362,14 +392,7 @@ void UAMSignTabs::NativeDestruct()
 		World->GetTimerManager().ClearTimer(mWatchTimer);
 	}
 	ClosePicker();
-	if (bSetUp && GetTarget() == mSetupTarget.Get())
-	{
-		CaptureEditor();
-		if (NumSlots() > 0 || bHadDesigns)
-		{
-			SendDesigns();
-		}
-	}
+	SaveOnClose(TEXT("closed"));
 	RestoreWindowTabs();
 	// Our list out of the window (it may be reused for another building).
 	if (mSidePanel)

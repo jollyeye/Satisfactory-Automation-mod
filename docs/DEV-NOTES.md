@@ -524,3 +524,9 @@ Actions card always present (18 Nov 2026): MAM and Power Storage get the card wi
 ## Locate / Point to: 3 minutes (7 Dec 2026)
 - `AMLC_MaxSeconds` in `AMLocator.cpp` is 3 minutes (was 15). Reading the resource scanner's own time (`mRepresentationLifeSpan`) was tried and dropped the same day: the user chose a fixed 3 minutes.
 - The two Point to descriptions say "or after 3 minutes".
+
+## Side lists saved when the window is closed with Escape (8 Dec 2026, GitHub #5, to test)
+- Report: splitter states set up and the window closed with **Escape** did not work until the window was opened again and closed with the X; reopened, the window showed the right states.
+- Cause: the side list (signs, lights, splitters, merger: `UAMSignTabs`) captured the edited row and sent everything only in `NativeDestruct`. Escape hides the window and keeps it for next time (windows are reused) without destroying it, so nothing was sent; reopening showed what the reused widget still held.
+- Fix: `Watch` (0.25 s) notices the window going off screen (host not visible, or not in the viewport / a parent, or our list hidden) and calls `SaveOnClose("hidden")`; `NativeDestruct` calls `SaveOnClose("closed")`. It saves when the window still shows the building it was set up for, or none (the game may clear it first). Log "Side list: window hidden / closed, saving <building>". Sending twice (hidden, then destroyed) is harmless.
+- Automation tabs were not affected: they send on every edit.

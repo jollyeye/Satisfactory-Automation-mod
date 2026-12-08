@@ -128,7 +128,7 @@ puts our button at its place (X 220). The building is `mInteractObject` (also `m
 12. **Tab buttons are reused too**: `GenerateButtons` can hand back the same button widgets. Never
     add widgets or bind handlers to a game button without remembering it: keep one handler / one
     added widget per button (a map from the button), bind once, and update its data on rebuild.
-11. **Windows are reused** (sign window, tested): on reopening, its variables can still hold the
+11. **Escape hides a window, the X destroys it** (GitHub #5, 8 Dec 2026): never save only in `NativeDestruct`; also save when the window goes off screen, or send on every edit. **Windows are reused** (sign window, tested): on reopening, its variables can still hold the
     previous building for a moment, and it can make its tab buttons again after our setup. Keep a
     watch while open (a timer): set up again if the building changed, bind again if the buttons are
     new; put the frame's `mTabs` back to its own entries when the window closes.

@@ -6,6 +6,7 @@ Done and tested so far: see the table in `DEV-NOTES.md` ("What works").
 
 - **Events Overview in the inventory** (GitHub #6): the inventory window (Tab) gets a second tab with the HUB's Events Overview. Done and tested 6 Dec 2026. Widget dump switched off again.
 - **Locate and Point to last 3 minutes** (7 Dec 2026; was 15 minutes).
+- **Fix: settings per event (signs, lights, splitters, merger) were not saved when the window was closed with Escape** (GitHub #5, 8 Dec 2026, to test): they were saved only with the X.
 
 ## Release 1.2.1 (1 Dec 2026)
 
