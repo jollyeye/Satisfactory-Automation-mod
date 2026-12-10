@@ -2,7 +2,7 @@
 
 Done and tested so far: see the table in `DEV-NOTES.md` ("What works").
 
-## Release 1.3.0 (not released yet)
+## Release 1.3.0 (10 Dec 2026)
 
 - **Events Overview in the inventory** (GitHub #6): the inventory window (Tab) gets a second tab with the HUB's Events Overview. Done and tested 6 Dec 2026. Widget dump switched off again.
 - **Locate and Point to last 3 minutes** (7 Dec 2026; was 15 minutes).
